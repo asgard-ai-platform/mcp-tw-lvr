@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mcp-tw-lvr"
 version = "0.1.0"
-description = "Add your description here"
+description = "MCP server for querying Taiwan's real estate transaction registry (實價登錄)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
