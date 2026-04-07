@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "mcp-tw-lvr": {
+      "command": "uv",
+      "args": ["run", "mcp-tw-lvr"],
+      "cwd": "${PWD}",
+      "env": {
+      }
+    }
+  }
+}
