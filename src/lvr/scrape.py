@@ -98,34 +98,51 @@ async def query_real_price(
 
         # 切換查詢類型 tab（改變 hidden #qryType 欄位）
         tab_id = QUERY_TYPES[query_type]
-        await frame.evaluate(f"() => {{ document.querySelector('#{tab_id}').click(); }}")
+        await frame.evaluate(
+            "(tabId) => { document.querySelector('#' + tabId).click(); }",
+            tab_id,
+        )
         await page.wait_for_timeout(500)
 
         # 縣市：觸發 change 讓 town 下拉動態載入
-        await frame.evaluate(f"""() => {{
-            var el = document.querySelector("#p_city");
-            el.value = "{city_code}";
-            el.dispatchEvent(new Event("change", {{bubbles: true}}));
-        }}""")
+        await frame.evaluate(
+            """(cityCode) => {
+                var el = document.querySelector("#p_city");
+                el.value = cityCode;
+                el.dispatchEvent(new Event("change", {bubbles: true}));
+            }""",
+            city_code,
+        )
 
         # 鄉鎮市區
         if town_code:
             await frame.wait_for_function(
                 'document.querySelector("#p_town").options.length > 1'
             )
-            await frame.evaluate(f"""() => {{
-                var el = document.querySelector("#p_town");
-                el.value = "{town_code}";
-                el.dispatchEvent(new Event("change", {{bubbles: true}}));
-            }}""")
+            await frame.evaluate(
+                """(townCode) => {
+                    var el = document.querySelector("#p_town");
+                    el.value = townCode;
+                    el.dispatchEvent(new Event("change", {bubbles: true}));
+                }""",
+                town_code,
+            )
 
         # 交易期間
-        await frame.evaluate(f"""() => {{
-            document.querySelector("#p_startY").value = "{start_year}";
-            document.querySelector("#p_startM").value = "{start_month}";
-            document.querySelector("#p_endY").value = "{end_year}";
-            document.querySelector("#p_endM").value = "{end_month}";
-        }}""")
+        await frame.evaluate(
+            """(args) => {
+                document.querySelector("#p_startY").value = String(args.startYear);
+                document.querySelector("#p_startM").value = String(args.startMonth);
+                document.querySelector("#p_endY").value = String(args.endYear);
+                document.querySelector("#p_endM").value = String(args.endMonth);
+            }""",
+            {
+                "startYear": start_year,
+                "startMonth": start_month,
+                "endYear": end_year,
+                "endMonth": end_month,
+            },
+        )
 
         if road:
             await frame.fill("#p_road", road)
