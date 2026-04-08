@@ -1,5 +1,13 @@
 # mcp-tw-lvr
 
+[![PyPI version](https://img.shields.io/pypi/v/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/issues)
+[![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/commits/main)
+
 透過 Playwright 爬取[內政部不動產成交案件實際資訊資料供應系統](https://lvr.land.moi.gov.tw)的 MCP 伺服器，基於 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) over stdio JSON-RPC 2.0。
 
 > **注意：** 本工具使用 Playwright 自動化操作政府官方網站，每次查詢約需 15–20 秒並會對實際網站發出請求，請節制使用。
@@ -18,6 +26,15 @@
 | `rent` | 租賃 |
 | `presale` | 預售屋 |
 | `saleremark` | 預售屋建案 |
+
+**年份預設：** 若未指定 `start_year` / `end_year`，會在呼叫時動態計算為
+「去年初到今年底」（民國年 = 西元 − 1911），不會因為時間流逝而過期。
+
+**回傳格式：** 預設回傳已正規化的 dict，欄位使用易讀的英文 key
+（`address`、`total_price`、`unit_price`、`building_name`、`layout`、
+`transaction_date`、`latitude`、`longitude` …），各 `query_type` 的欄位
+集合略有不同，完整對應表見 [`src/lvr/adapter.py`](src/lvr/adapter.py)。
+若想拿原始政府 API 的單字母 key（`a`、`tp`、`p` …），傳 `raw=True`。
 
 ## 使用範例
 

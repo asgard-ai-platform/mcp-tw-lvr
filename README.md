@@ -1,5 +1,13 @@
 # mcp-tw-lvr
 
+[![PyPI version](https://img.shields.io/pypi/v/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![Python](https://img.shields.io/pypi/pyversions/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/issues)
+[![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/commits/main)
+
 MCP server for querying Taiwan's 實價登錄 (real estate transaction registry) via web scraping of [lvr.land.moi.gov.tw](https://lvr.land.moi.gov.tw). Built on [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) over stdio JSON-RPC 2.0.
 
 > **Note:** This tool automates the government's official web portal using Playwright. Each query takes ~15–20 seconds and loads the live site — use sparingly.
@@ -18,6 +26,17 @@ MCP server for querying Taiwan's 實價登錄 (real estate transaction registry)
 | `rent` | 租賃（rental transactions） |
 | `presale` | 預售屋（pre-sale housing） |
 | `saleremark` | 預售屋建案（pre-sale project listings） |
+
+**Year defaults:** If `start_year` / `end_year` are omitted, they default to
+"last year through this year" computed at call time in the ROC calendar
+(民國 = CE − 1911), so the tool never becomes stale.
+
+**Response shape:** By default the tool returns dicts with friendly English
+keys (`address`, `total_price`, `unit_price`, `building_name`, `layout`,
+`transaction_date`, `latitude`, `longitude`, …). Field set differs by
+`query_type` — see [`src/lvr/adapter.py`](src/lvr/adapter.py) for the
+complete mappings. Pass `raw=True` to receive the government API's
+original single-letter keys (`a`, `tp`, `p`, …) instead.
 
 ## Usage Examples
 

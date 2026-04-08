@@ -2,7 +2,13 @@ import asyncio
 import json
 import logging
 import urllib.request
+from datetime import datetime
+from typing import Literal
+
 from playwright.async_api import async_playwright
+
+
+QueryType = Literal["biz", "rent", "presale", "saleremark"]
 
 
 logger = logging.getLogger(__name__)
@@ -45,25 +51,33 @@ QUERY_TYPES = {
 
 async def query_real_price(
     city: str = "高雄市",
-    town: str = "",           # 鄉鎮市區名稱，例如「鹽埕區」
-    road: str = "",           # 街道名稱
-    building: str = "",       # 門牌/社區名稱
-    start_year: int = 112,    # 民國年
+    town: str = "",                    # 鄉鎮市區名稱，例如「鹽埕區」
+    road: str = "",                    # 街道名稱
+    building: str = "",                # 門牌/社區名稱
+    start_year: int | None = None,     # 民國年；預設為去年
     start_month: int = 1,
-    end_year: int = 114,
+    end_year: int | None = None,       # 民國年；預設為今年
     end_month: int = 12,
-    query_type: str = "biz",  # "biz"=買賣, "rent"=租賃, "presale"=預售屋, "saleremark"=預售屋建案
+    query_type: QueryType = "biz",  # "biz"=買賣, "rent"=租賃, "presale"=預售屋, "saleremark"=預售屋建案
 ) -> list[dict]:
     """查詢實價登錄資料，回傳結果 list。"""
 
     if query_type not in QUERY_TYPES:
         raise ValueError(f"query_type 必須是 {list(QUERY_TYPES.keys())} 之一")
 
-    city_code = _lookup_city(city)
-    town_code = _lookup_town(city_code, town) if town else ""
-    logger.info(f"查詢：{city}（{city_code}）{'/ ' + town if town else ''} [{query_type}]")
+    # 預設查詢區間：去年初到今年底
+    current_roc_year = datetime.now().year - 1911
+    if end_year is None:
+        end_year = current_roc_year
+    if start_year is None:
+        start_year = current_roc_year - 1
 
-    results = []
+    # _lookup_* 內部用同步 urllib，包 to_thread 避免 block event loop
+    city_code = await asyncio.to_thread(_lookup_city, city)
+    town_code = (
+        await asyncio.to_thread(_lookup_town, city_code, town) if town else ""
+    )
+    logger.info(f"查詢：{city}（{city_code}）{'/ ' + town if town else ''} [{query_type}]")
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
@@ -77,18 +91,6 @@ async def query_real_price(
         """)
         page = await context.new_page()
 
-        async def handle_response(response):
-            if "SERVICE/QueryPrice" in response.url and response.status == 200:
-                try:
-                    data = await response.json()
-                    if isinstance(data, list):
-                        results.extend(data)
-                        logger.info(f"[API] 取得 {len(data)} 筆結果")
-                except Exception:
-                    logger.exception("解析 QueryPrice 回應失敗")
-
-        page.on("response", handle_response)
-
         await page.goto("https://lvr.land.moi.gov.tw/", wait_until="networkidle")
         await page.wait_for_timeout(2000)
 
@@ -96,52 +98,82 @@ async def query_real_price(
 
         # 切換查詢類型 tab（改變 hidden #qryType 欄位）
         tab_id = QUERY_TYPES[query_type]
-        await frame.evaluate(f"() => {{ document.querySelector('#{tab_id}').click(); }}")
+        await frame.evaluate(
+            "(tabId) => { document.querySelector('#' + tabId).click(); }",
+            tab_id,
+        )
         await page.wait_for_timeout(500)
 
         # 縣市：觸發 change 讓 town 下拉動態載入
-        await frame.evaluate(f"""() => {{
-            var el = document.querySelector("#p_city");
-            el.value = "{city_code}";
-            el.dispatchEvent(new Event("change", {{bubbles: true}}));
-        }}""")
+        await frame.evaluate(
+            """(cityCode) => {
+                var el = document.querySelector("#p_city");
+                el.value = cityCode;
+                el.dispatchEvent(new Event("change", {bubbles: true}));
+            }""",
+            city_code,
+        )
 
         # 鄉鎮市區
         if town_code:
             await frame.wait_for_function(
                 'document.querySelector("#p_town").options.length > 1'
             )
-            await frame.evaluate(f"""() => {{
-                var el = document.querySelector("#p_town");
-                el.value = "{town_code}";
-                el.dispatchEvent(new Event("change", {{bubbles: true}}));
-            }}""")
+            await frame.evaluate(
+                """(townCode) => {
+                    var el = document.querySelector("#p_town");
+                    el.value = townCode;
+                    el.dispatchEvent(new Event("change", {bubbles: true}));
+                }""",
+                town_code,
+            )
 
         # 交易期間
-        await frame.evaluate(f"""() => {{
-            document.querySelector("#p_startY").value = "{start_year}";
-            document.querySelector("#p_startM").value = "{start_month}";
-            document.querySelector("#p_endY").value = "{end_year}";
-            document.querySelector("#p_endM").value = "{end_month}";
-        }}""")
+        await frame.evaluate(
+            """(args) => {
+                document.querySelector("#p_startY").value = String(args.startYear);
+                document.querySelector("#p_startM").value = String(args.startMonth);
+                document.querySelector("#p_endY").value = String(args.endYear);
+                document.querySelector("#p_endM").value = String(args.endMonth);
+            }""",
+            {
+                "startYear": start_year,
+                "startMonth": start_month,
+                "endYear": end_year,
+                "endMonth": end_month,
+            },
+        )
 
         if road:
             await frame.fill("#p_road", road)
         if building:
             await frame.fill("#p_build", building)
 
-        await frame.evaluate("""() => {
-            var btn = document.querySelector(".form-button[go_type='list']");
-            if (btn) btn.click();
-        }""")
-        logger.info("已送出查詢，等待回應...")
+        # 送出查詢並等待 QueryPrice API 回應，而不是固定睡 15 秒
+        try:
+            async with page.expect_response(
+                lambda r: "SERVICE/QueryPrice" in r.url and r.status == 200,
+                timeout=30000,
+            ) as response_info:
+                await frame.evaluate("""() => {
+                    var btn = document.querySelector(".form-button[go_type='list']");
+                    if (btn) btn.click();
+                }""")
+                logger.info("已送出查詢，等待回應...")
 
-        await page.wait_for_timeout(15000)
+            response = await response_info.value
+            data = await response.json()
+        finally:
+            await context.close()
+            await browser.close()
 
-        await context.close()
-        await browser.close()
+    if not isinstance(data, list):
+        raise RuntimeError(
+            f"QueryPrice 回應格式非預期：{type(data).__name__}"
+        )
 
-    return results
+    logger.info(f"[API] 取得 {len(data)} 筆結果")
+    return data
 
 
 async def main():
