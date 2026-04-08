@@ -72,8 +72,11 @@ async def query_real_price(
     if start_year is None:
         start_year = current_roc_year - 1
 
-    city_code = _lookup_city(city)
-    town_code = _lookup_town(city_code, town) if town else ""
+    # _lookup_* 內部用同步 urllib，包 to_thread 避免 block event loop
+    city_code = await asyncio.to_thread(_lookup_city, city)
+    town_code = (
+        await asyncio.to_thread(_lookup_town, city_code, town) if town else ""
+    )
     logger.info(f"查詢：{city}（{city_code}）{'/ ' + town if town else ''} [{query_type}]")
 
     async with async_playwright() as p:
