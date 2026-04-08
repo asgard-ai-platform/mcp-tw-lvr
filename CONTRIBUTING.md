@@ -68,8 +68,10 @@ the `pills-*-tab` IDs) and the `SERVICE/QueryPrice` URL pattern.
 ## Submitting changes
 
 1. Branch from `main` (`fix/...`, `feat/...`, `docs/...`).
-2. Make your change. If you touched the scraper, re-run `tests/test_all_tools.py`
-   and paste the row counts in your PR description.
+2. Make your change. Run the relevant tests with `pytest`:
+   - Adapter/unit changes: `uv run pytest -m "not e2e"` (fast, no network).
+   - Scraper changes: `uv run pytest -m e2e -v` and paste the row counts in
+     your PR description.
 3. Open a PR against `main`.
 
 ## Project layout
@@ -77,9 +79,11 @@ the `pills-*-tab` IDs) and the `SERVICE/QueryPrice` URL pattern.
 ```
 src/lvr/
 ├── scrape.py      # Playwright scraper + city/town code lookups
+├── adapter.py     # Pure-function raw → friendly-key normalizer
 └── server.py      # FastMCP wrapper exposing query_real_price_tool
 tests/
-└── test_all_tools.py   # E2E runner against the live site
+├── test_adapter.py   # Adapter unit tests (inline samples, no network)
+└── test_e2e.py       # Live-portal integration tests (pytest -m e2e)
 ```
 
 See [CLAUDE.md](CLAUDE.md) for a deeper architecture note.
