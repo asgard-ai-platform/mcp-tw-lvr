@@ -14,6 +14,7 @@ Skip all e2e tests:
 import pytest
 
 from lvr.scrape import query_real_price
+from lvr.server import query_real_price_tool
 
 
 pytestmark = pytest.mark.e2e
@@ -75,3 +76,36 @@ async def test_saleremark_taipei():
     assert sample.get("addr") or sample.get("name"), (
         "saleremark row missing both 'addr' and 'name'"
     )
+
+
+async def test_mcp_tool_returns_normalized_by_default():
+    """The MCP tool should return adapter-normalized records by default."""
+    fn = getattr(query_real_price_tool, "fn", query_real_price_tool)
+    data = await fn(
+        city="高雄市", town="鹽埕區", query_type="biz", **_DATE_RANGE
+    )
+    assert isinstance(data, list)
+    assert len(data) > 0
+    sample = data[0]
+    # Friendly keys present...
+    assert "address" in sample
+    assert "total_price" in sample
+    assert "unit_price" in sample
+    # ...and raw single-letter keys are gone.
+    assert "a" not in sample
+    assert "tp" not in sample
+    assert "p" not in sample
+
+
+async def test_mcp_tool_raw_flag_returns_raw_records():
+    """raw=True should bypass the adapter and return original API keys."""
+    fn = getattr(query_real_price_tool, "fn", query_real_price_tool)
+    data = await fn(
+        city="高雄市", town="鹽埕區", query_type="biz", raw=True, **_DATE_RANGE
+    )
+    assert isinstance(data, list)
+    assert len(data) > 0
+    sample = data[0]
+    assert "a" in sample and sample["a"]
+    assert "tp" in sample
+    assert "address" not in sample
