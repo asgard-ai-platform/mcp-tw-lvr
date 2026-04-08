@@ -21,8 +21,14 @@ uv run mcp-tw-lvr
 # Run the scraper standalone (writes results.json)
 uv run python src/lvr/scrape.py
 
-# Run E2E integration tests (hits the live site, slow ~45s each)
-uv run python tests/test_all_tools.py
+# Run all tests (pytest)
+uv run pytest
+
+# Run only the live e2e tests (slow ~45s each, hits real portal)
+uv run pytest -m e2e -v
+
+# Skip e2e for fast unit-only run
+uv run pytest -m "not e2e"
 ```
 
 ## Architecture
@@ -44,4 +50,4 @@ uv run python tests/test_all_tools.py
 - `query_type` values: `"biz"` (買賣), `"rent"` (租賃), `"presale"` (預售屋), `"saleremark"` (預售屋建案).
 - The portal embeds the query form in an `index.jsp` iframe — the scraper must target that frame for form interactions.
 - There is a hardcoded 15-second `wait_for_timeout` after form submission to allow the API response to arrive before closing the browser.
-- The E2E test in `tests/test_all_tools.py` is the only test suite and requires a live network connection.
+- The E2E tests in `tests/test_e2e.py` require a live network connection. They're marked with the `e2e` pytest marker so they can be filtered with `-m "not e2e"`.

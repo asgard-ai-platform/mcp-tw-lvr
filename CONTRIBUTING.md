@@ -13,7 +13,7 @@ the local dev workflow.
 ```bash
 git clone https://github.com/asgard-ai-platform/mcp-tw-lvr.git
 cd mcp-tw-lvr
-uv sync
+uv sync                     # also installs the `dev` dependency group (pytest)
 uv run playwright install chromium
 ```
 
@@ -41,14 +41,21 @@ result to `results.json`.
 
 ## Tests
 
-The only test suite is an end-to-end runner that hits the live government
-portal and exercises every `query_type`. Each test takes ~30–60 seconds.
+Tests use `pytest`. Async tests are auto-detected via
+`asyncio_mode = "auto"`.
 
 ```bash
-uv run python tests/test_all_tools.py
+# Run everything (default)
+uv run pytest
+
+# Run only the live e2e tests (each ~30-60s, hits the gov portal)
+uv run pytest -m e2e -v
+
+# Skip the e2e tests for a fast unit-only run
+uv run pytest -m "not e2e"
 ```
 
-A green run means:
+A green e2e run means:
 
 1. The portal is reachable.
 2. The Playwright form-filling pipeline still matches the page DOM.

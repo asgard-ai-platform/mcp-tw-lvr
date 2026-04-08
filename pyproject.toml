@@ -45,5 +45,18 @@ Issues = "https://github.com/asgard-ai-platform/mcp-tw-lvr/issues"
 [project.scripts]
 mcp-tw-lvr = "lvr.server:main"
 
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "e2e: end-to-end test that hits the live lvr.land.moi.gov.tw site (~30-60s each)",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/lvr"]
