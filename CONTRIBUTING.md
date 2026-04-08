@@ -1,0 +1,78 @@
+# Contributing to mcp-tw-lvr
+
+Thanks for your interest in improving this MCP server. This document covers
+the local dev workflow.
+
+## Prerequisites
+
+- Python 3.12+
+- [`uv`](https://github.com/astral-sh/uv) for dependency / venv management
+
+## Setup
+
+```bash
+git clone https://github.com/asgard-ai-platform/mcp-tw-lvr.git
+cd mcp-tw-lvr
+uv sync
+uv run playwright install chromium
+```
+
+## Running the server locally
+
+```bash
+# Run via the entry point defined in pyproject.toml
+uv run mcp-tw-lvr
+
+# Or interactively with the MCP Inspector
+uv run mcp dev src/lvr/server.py
+```
+
+## Running the scraper standalone
+
+`src/lvr/scrape.py` is a regular Python module — you can call it directly
+without going through the MCP layer:
+
+```bash
+uv run python src/lvr/scrape.py
+```
+
+This runs the bottom-of-file `main()` against 高雄市鹽埕區 and dumps the
+result to `results.json`.
+
+## Tests
+
+The only test suite is an end-to-end runner that hits the live government
+portal and exercises every `query_type`. Each test takes ~30–60 seconds.
+
+```bash
+uv run python tests/test_all_tools.py
+```
+
+A green run means:
+
+1. The portal is reachable.
+2. The Playwright form-filling pipeline still matches the page DOM.
+3. The `SERVICE/QueryPrice` API is still returning the expected JSON shape.
+
+If a test fails after a portal redesign, the most likely culprits are the
+selectors in `query_real_price` (`#p_city`, `#p_town`, `.form-button[go_type='list']`,
+the `pills-*-tab` IDs) and the `SERVICE/QueryPrice` URL pattern.
+
+## Submitting changes
+
+1. Branch from `main` (`fix/...`, `feat/...`, `docs/...`).
+2. Make your change. If you touched the scraper, re-run `tests/test_all_tools.py`
+   and paste the row counts in your PR description.
+3. Open a PR against `main`.
+
+## Project layout
+
+```
+src/lvr/
+├── scrape.py      # Playwright scraper + city/town code lookups
+└── server.py      # FastMCP wrapper exposing query_real_price_tool
+tests/
+└── test_all_tools.py   # E2E runner against the live site
+```
+
+See [CLAUDE.md](CLAUDE.md) for a deeper architecture note.
