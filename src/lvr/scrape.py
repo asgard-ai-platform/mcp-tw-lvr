@@ -72,8 +72,6 @@ async def query_real_price(
     town_code = _lookup_town(city_code, town) if town else ""
     logger.info(f"查詢：{city}（{city_code}）{'/ ' + town if town else ''} [{query_type}]")
 
-    results = []
-
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
 
@@ -85,18 +83,6 @@ async def query_real_price(
             });
         """)
         page = await context.new_page()
-
-        async def handle_response(response):
-            if "SERVICE/QueryPrice" in response.url and response.status == 200:
-                try:
-                    data = await response.json()
-                    if isinstance(data, list):
-                        results.extend(data)
-                        logger.info(f"[API] 取得 {len(data)} 筆結果")
-                except Exception:
-                    logger.exception("解析 QueryPrice 回應失敗")
-
-        page.on("response", handle_response)
 
         await page.goto("https://lvr.land.moi.gov.tw/", wait_until="networkidle")
         await page.wait_for_timeout(2000)
@@ -139,18 +125,31 @@ async def query_real_price(
         if building:
             await frame.fill("#p_build", building)
 
-        await frame.evaluate("""() => {
-            var btn = document.querySelector(".form-button[go_type='list']");
-            if (btn) btn.click();
-        }""")
-        logger.info("已送出查詢，等待回應...")
+        # 送出查詢並等待 QueryPrice API 回應，而不是固定睡 15 秒
+        try:
+            async with page.expect_response(
+                lambda r: "SERVICE/QueryPrice" in r.url and r.status == 200,
+                timeout=30000,
+            ) as response_info:
+                await frame.evaluate("""() => {
+                    var btn = document.querySelector(".form-button[go_type='list']");
+                    if (btn) btn.click();
+                }""")
+                logger.info("已送出查詢，等待回應...")
 
-        await page.wait_for_timeout(15000)
+            response = await response_info.value
+            data = await response.json()
+        finally:
+            await context.close()
+            await browser.close()
 
-        await context.close()
-        await browser.close()
+    if not isinstance(data, list):
+        raise RuntimeError(
+            f"QueryPrice 回應格式非預期：{type(data).__name__}"
+        )
 
-    return results
+    logger.info(f"[API] 取得 {len(data)} 筆結果")
+    return data
 
 
 async def main():
