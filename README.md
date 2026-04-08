@@ -27,6 +27,17 @@ MCP server for querying Taiwan's 實價登錄 (real estate transaction registry)
 | `presale` | 預售屋（pre-sale housing） |
 | `saleremark` | 預售屋建案（pre-sale project listings） |
 
+**Year defaults:** If `start_year` / `end_year` are omitted, they default to
+"last year through this year" computed at call time in the ROC calendar
+(民國 = CE − 1911), so the tool never becomes stale.
+
+**Response shape:** By default the tool returns dicts with friendly English
+keys (`address`, `total_price`, `unit_price`, `building_name`, `layout`,
+`transaction_date`, `latitude`, `longitude`, …). Field set differs by
+`query_type` — see [`src/lvr/adapter.py`](src/lvr/adapter.py) for the
+complete mappings. Pass `raw=True` to receive the government API's
+original single-letter keys (`a`, `tp`, `p`, …) instead.
+
 ## Usage Examples
 
 ### 查詢高雄市買賣行情

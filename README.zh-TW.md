@@ -27,6 +27,15 @@
 | `presale` | 預售屋 |
 | `saleremark` | 預售屋建案 |
 
+**年份預設：** 若未指定 `start_year` / `end_year`，會在呼叫時動態計算為
+「去年初到今年底」（民國年 = 西元 − 1911），不會因為時間流逝而過期。
+
+**回傳格式：** 預設回傳已正規化的 dict，欄位使用易讀的英文 key
+（`address`、`total_price`、`unit_price`、`building_name`、`layout`、
+`transaction_date`、`latitude`、`longitude` …），各 `query_type` 的欄位
+集合略有不同，完整對應表見 [`src/lvr/adapter.py`](src/lvr/adapter.py)。
+若想拿原始政府 API 的單字母 key（`a`、`tp`、`p` …），傳 `raw=True`。
+
 ## 使用範例
 
 ### 查詢高雄市買賣行情

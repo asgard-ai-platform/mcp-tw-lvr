@@ -33,21 +33,29 @@ uv run pytest -m "not e2e"
 
 ## Architecture
 
-- **[src/lvr/scrape.py](src/lvr/scrape.py)** — Core Playwright scraper. `query_real_price()` is the main async function. It:
-  1. Resolves city/town names to codes via the government's `/SERVICE/CITY` JSON API
-  2. Launches headless Chromium with a `navigator.webdriver` override to bypass bot detection
-  3. Navigates to the portal, fills the search form by directly manipulating DOM values and dispatching `change` events
-  4. Intercepts network responses containing `SERVICE/QueryPrice` to capture raw JSON results
-  5. Returns the raw list of result dicts (keys like `"a"` = address, `"tp"` = total price, `"p"` = unit price)
+```
+src/lvr/
+├── scrape.py    # Playwright scraper — returns raw QueryPrice records
+├── adapter.py   # Pure-function shape converter (raw → friendly keys)
+└── server.py    # FastMCP wrapper — applies adapter by default
+```
 
-- **[src/lvr/server.py](src/lvr/server.py)** — FastMCP server wrapper. Exposes `query_real_price_tool` as a single MCP tool.
+- **[src/lvr/scrape.py](src/lvr/scrape.py)** — Core Playwright scraper. `query_real_price()` is the main async function. It:
+  1. Resolves city/town names to codes via the government's `/SERVICE/CITY` JSON API (wrapped in `asyncio.to_thread` so the sync `urllib` calls don't block the event loop)
+  2. Launches headless Chromium with a `navigator.webdriver` override to bypass bot detection
+  3. Navigates to the portal, fills the search form by passing values to `frame.evaluate(script, args)` (no f-string interpolation into JS source)
+  4. Submits and uses `page.expect_response` to wait for the actual `SERVICE/QueryPrice` response (30s timeout) instead of a fixed sleep — late/missing responses raise instead of being silently swallowed
+  5. Returns the **raw** list of result dicts (single-letter keys like `"a"` = address, `"tp"` = total price, `"p"` = unit price). Also exports the `QueryType = Literal[...]` alias.
+
+- **[src/lvr/adapter.py](src/lvr/adapter.py)** — Pure functions that map raw QueryPrice records to dicts with friendly English keys. Each `query_type` has its own mapping table because the upstream schemas differ (saleremark in particular is a project listing with an entirely separate shape). Internal/UI-only fields are dropped; mapped keys are always present in the output for stable downstream parsing.
+
+- **[src/lvr/server.py](src/lvr/server.py)** — FastMCP server wrapper. Exposes `query_real_price_tool` as a single MCP tool. By default it pipes the scraper's raw output through `adapter.normalize()`; `raw=True` bypasses the adapter.
 
 - **[.mcp.json](.mcp.json)** — Local MCP server config for Claude Code. Runs the server via `uv run mcp-tw-lvr`.
 
 ## Key Details
 
-- Years use the **民國 (ROC calendar)**: 2024 CE = 113, 2025 CE = 114.
-- `query_type` values: `"biz"` (買賣), `"rent"` (租賃), `"presale"` (預售屋), `"saleremark"` (預售屋建案).
+- Years use the **民國 (ROC calendar)**: 2024 CE = 113, 2025 CE = 114. If `start_year` / `end_year` aren't passed, the scraper computes them at call time as "last year through this year".
+- `query_type` values: `"biz"` (買賣), `"rent"` (租賃), `"presale"` (預售屋), `"saleremark"` (預售屋建案). Typed as `Literal` so MCP clients see all four up front.
 - The portal embeds the query form in an `index.jsp` iframe — the scraper must target that frame for form interactions.
-- There is a hardcoded 15-second `wait_for_timeout` after form submission to allow the API response to arrive before closing the browser.
-- The E2E tests in `tests/test_e2e.py` require a live network connection. They're marked with the `e2e` pytest marker so they can be filtered with `-m "not e2e"`.
+- The E2E tests in `tests/test_e2e.py` require a live network connection. They're marked with the `e2e` pytest marker so they can be filtered with `-m "not e2e"`. Adapter unit tests in `tests/test_adapter.py` use inline sample dicts and run in milliseconds with no network.
