@@ -51,6 +51,11 @@ def main():
         query_real_price(city="台北市", query_type="presale",
                          start_year=113, start_month=1, end_year=114, end_month=12),
     )
+    run_test(
+        "query_real_price saleremark 台北市",
+        query_real_price(city="台北市", query_type="saleremark",
+                         start_year=113, start_month=1, end_year=114, end_month=12),
+    )
 
     print(f"\n{'#'*60}")
     print("TEST SUMMARY")

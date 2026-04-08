@@ -3,8 +3,12 @@ import json
 import logging
 import urllib.request
 from datetime import datetime
+from typing import Literal
 
 from playwright.async_api import async_playwright
+
+
+QueryType = Literal["biz", "rent", "presale", "saleremark"]
 
 
 logger = logging.getLogger(__name__)
@@ -54,7 +58,7 @@ async def query_real_price(
     start_month: int = 1,
     end_year: int | None = None,       # 民國年；預設為今年
     end_month: int = 12,
-    query_type: str = "biz",  # "biz"=買賣, "rent"=租賃, "presale"=預售屋, "saleremark"=預售屋建案
+    query_type: QueryType = "biz",  # "biz"=買賣, "rent"=租賃, "presale"=預售屋, "saleremark"=預售屋建案
 ) -> list[dict]:
     """查詢實價登錄資料，回傳結果 list。"""
 

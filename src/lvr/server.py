@@ -1,6 +1,6 @@
 from fastmcp import FastMCP
 
-from lvr.scrape import query_real_price
+from lvr.scrape import QueryType, query_real_price
 
 mcp = FastMCP("tw-lvr")
 
@@ -15,7 +15,7 @@ async def query_real_price_tool(
     start_month: int = 1,
     end_year: int | None = None,
     end_month: int = 12,
-    query_type: str = "biz",
+    query_type: QueryType = "biz",
 ) -> list[dict]:
     """查詢台灣實價登錄資料。
 
