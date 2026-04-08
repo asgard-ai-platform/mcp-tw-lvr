@@ -2,8 +2,10 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
 [![Python](https://img.shields.io/pypi/pyversions/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![CI](https://img.shields.io/github/actions/workflow/status/asgard-ai-platform/mcp-tw-lvr/publish.yml?label=publish)](https://github.com/asgard-ai-platform/mcp-tw-lvr/actions/workflows/publish.yml)
 [![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/commits/main)
@@ -84,23 +86,59 @@ query_real_price_tool(
 
 ---
 
-## Quick Start
+## Installation
+
+### From PyPI (recommended)
 
 ```bash
-# Install dependencies
+# Install as a uv-managed tool
+uv tool install mcp-tw-lvr
+
+# One-time: install the Chromium browser Playwright drives
+uvx --from mcp-tw-lvr playwright install chromium
+
+# Run the MCP server
+uv tool run mcp-tw-lvr
+```
+
+Or with `pipx`:
+
+```bash
+pipx install mcp-tw-lvr
+pipx run --spec mcp-tw-lvr playwright install chromium
+mcp-tw-lvr
+```
+
+### From source (contributors)
+
+```bash
+git clone https://github.com/asgard-ai-platform/mcp-tw-lvr.git
+cd mcp-tw-lvr
 uv sync
 uv run playwright install chromium
-
-# Run server
 uv run mcp-tw-lvr
 
 # Interactive dev/test (MCP Inspector)
 uv run mcp dev src/lvr/server.py
 ```
 
-### Claude Code Integration
+### Claude Code / MCP client integration
 
-`.mcp.json` is included. To use in another project, add to your config:
+After installing from PyPI, add to your MCP client config (e.g. `~/.claude.json`
+or a project-local `.mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "mcp-tw-lvr": {
+      "command": "uvx",
+      "args": ["mcp-tw-lvr"]
+    }
+  }
+}
+```
+
+Running from a local clone? Use the in-repo `.mcp.json` shape instead:
 
 ```json
 {
@@ -121,9 +159,14 @@ All data is scraped from [https://lvr.land.moi.gov.tw](https://lvr.land.moi.gov.
 ## Testing
 
 ```bash
-# E2E tests against the live site (~1 min)
-uv run python tests/test_all_tools.py
+# Fast unit-only run (no network)
+uv run pytest -m "not e2e"
+
+# Live E2E tests against the real portal (~30-60s each)
+uv run pytest -m e2e -v
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full dev workflow.
 
 ## License
 

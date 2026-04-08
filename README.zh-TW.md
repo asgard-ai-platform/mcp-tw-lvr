@@ -2,8 +2,10 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
 [![Python](https://img.shields.io/pypi/pyversions/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+[![CI](https://img.shields.io/github/actions/workflow/status/asgard-ai-platform/mcp-tw-lvr/publish.yml?label=publish)](https://github.com/asgard-ai-platform/mcp-tw-lvr/actions/workflows/publish.yml)
 [![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/commits/main)
@@ -80,23 +82,59 @@ query_real_price_tool(
 
 ---
 
-## 快速開始
+## 安裝
+
+### 從 PyPI 安裝（建議）
 
 ```bash
-# 安裝依賴
-uv sync
-uv run playwright install chromium
+# 以 uv tool 方式安裝
+uv tool install mcp-tw-lvr
+
+# 一次性：安裝 Playwright 需要的 Chromium 瀏覽器
+uvx --from mcp-tw-lvr playwright install chromium
 
 # 啟動 MCP 伺服器
+uv tool run mcp-tw-lvr
+```
+
+或使用 `pipx`：
+
+```bash
+pipx install mcp-tw-lvr
+pipx run --spec mcp-tw-lvr playwright install chromium
+mcp-tw-lvr
+```
+
+### 從原始碼執行（貢獻者）
+
+```bash
+git clone https://github.com/asgard-ai-platform/mcp-tw-lvr.git
+cd mcp-tw-lvr
+uv sync
+uv run playwright install chromium
 uv run mcp-tw-lvr
 
 # 互動式開發／測試（MCP Inspector）
 uv run mcp dev src/lvr/server.py
 ```
 
-### Claude Code 整合
+### Claude Code／MCP 客戶端整合
 
-專案已內附 `.mcp.json`。若要在其他專案中使用，請在設定檔中加入：
+從 PyPI 安裝後，於 MCP 客戶端設定（例如 `~/.claude.json` 或專案根目錄的
+`.mcp.json`）加入：
+
+```json
+{
+  "mcpServers": {
+    "mcp-tw-lvr": {
+      "command": "uvx",
+      "args": ["mcp-tw-lvr"]
+    }
+  }
+}
+```
+
+若要從本地 clone 執行，請改用專案內附的 `.mcp.json` 樣式：
 
 ```json
 {
@@ -117,9 +155,14 @@ uv run mcp dev src/lvr/server.py
 ## 測試
 
 ```bash
-# E2E 整合測試（需連線至實際網站，約需 1 分鐘）
-uv run python tests/test_all_tools.py
+# 快速單元測試（不需網路）
+uv run pytest -m "not e2e"
+
+# 對實際網站的 E2E 測試（每個約 30-60 秒）
+uv run pytest -m e2e -v
 ```
+
+完整開發流程請參見 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 授權
 
