@@ -11,13 +11,16 @@ async def query_real_price_tool(
     town: str = "",
     road: str = "",
     building: str = "",
-    start_year: int = 112,
+    start_year: int | None = None,
     start_month: int = 1,
-    end_year: int = 114,
+    end_year: int | None = None,
     end_month: int = 12,
     query_type: str = "biz",
 ) -> list[dict]:
     """查詢台灣實價登錄資料。
+
+    年份為民國年（西元 - 1911）。若未指定 start_year/end_year，
+    預設為去年初到今年底。
 
     query_type 可選：
     - biz：買賣

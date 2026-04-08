@@ -2,6 +2,8 @@ import asyncio
 import json
 import logging
 import urllib.request
+from datetime import datetime
+
 from playwright.async_api import async_playwright
 
 
@@ -45,12 +47,12 @@ QUERY_TYPES = {
 
 async def query_real_price(
     city: str = "高雄市",
-    town: str = "",           # 鄉鎮市區名稱，例如「鹽埕區」
-    road: str = "",           # 街道名稱
-    building: str = "",       # 門牌/社區名稱
-    start_year: int = 112,    # 民國年
+    town: str = "",                    # 鄉鎮市區名稱，例如「鹽埕區」
+    road: str = "",                    # 街道名稱
+    building: str = "",                # 門牌/社區名稱
+    start_year: int | None = None,     # 民國年；預設為去年
     start_month: int = 1,
-    end_year: int = 114,
+    end_year: int | None = None,       # 民國年；預設為今年
     end_month: int = 12,
     query_type: str = "biz",  # "biz"=買賣, "rent"=租賃, "presale"=預售屋, "saleremark"=預售屋建案
 ) -> list[dict]:
@@ -58,6 +60,13 @@ async def query_real_price(
 
     if query_type not in QUERY_TYPES:
         raise ValueError(f"query_type 必須是 {list(QUERY_TYPES.keys())} 之一")
+
+    # 預設查詢區間：去年初到今年底
+    current_roc_year = datetime.now().year - 1911
+    if end_year is None:
+        end_year = current_roc_year
+    if start_year is None:
+        start_year = current_roc_year - 1
 
     city_code = _lookup_city(city)
     town_code = _lookup_town(city_code, town) if town else ""
