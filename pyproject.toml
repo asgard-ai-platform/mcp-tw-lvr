@@ -8,10 +8,39 @@ version = "0.1.0"
 description = "MCP server for querying Taiwan's real estate transaction registry (實價登錄)"
 readme = "README.md"
 requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [
+    { name = "Asgard AI Platform" },
+]
+keywords = [
+    "mcp",
+    "mcp-server",
+    "taiwan",
+    "real-estate",
+    "lvr",
+    "實價登錄",
+    "playwright",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Natural Language :: Chinese (Traditional)",
+]
 dependencies = [
     "fastmcp>=2.0.0",
     "playwright>=1.58.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/asgard-ai-platform/mcp-tw-lvr"
+Repository = "https://github.com/asgard-ai-platform/mcp-tw-lvr"
+Issues = "https://github.com/asgard-ai-platform/mcp-tw-lvr/issues"
 
 [project.scripts]
 mcp-tw-lvr = "lvr.server:main"
