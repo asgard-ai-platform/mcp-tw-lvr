@@ -35,7 +35,7 @@ Playwright 會驅動真實瀏覽器，因此需要先安裝一次 Chromium：
 playwright install chromium
 ```
 
-其他安裝方式（uv tool、pipx、從原始碼）請見[安裝](#安裝)。
+其他安裝方式（uv tool、pipx、從原始碼）請見下方「安裝」一節。
 
 ### 搭配 Claude Code
 
