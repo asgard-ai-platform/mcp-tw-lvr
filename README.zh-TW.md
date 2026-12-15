@@ -10,11 +10,58 @@
 [![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/commits/main)
 
+[English](README.md)
+
 透過 Playwright 爬取[內政部不動產成交案件實際資訊資料供應系統](https://lvr.land.moi.gov.tw)的 MCP 伺服器，基於 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) over stdio JSON-RPC 2.0。
 
 > **注意：** 本工具使用 Playwright 自動化操作政府官方網站，每次查詢約需 15–20 秒並會對實際網站發出請求，請節制使用。
 
-## 可用工具
+## 功能特色
+
+- 可依縣市、鄉鎮市區、路名、社區、交易期間與交易類型查詢台灣實價登錄
+- 以 Playwright 操作官方入口網站，不需要 API 金鑰
+
+## 快速開始
+
+### 安裝
+
+```bash
+pip install mcp-tw-lvr
+```
+
+Playwright 會驅動真實瀏覽器，因此需要先安裝一次 Chromium：
+
+```bash
+playwright install chromium
+```
+
+其他安裝方式（uv tool、pipx、從原始碼）請見下方「安裝」一節。
+
+### 搭配 Claude Code
+
+```bash
+claude mcp add --transport stdio mcp-tw-lvr -- uvx mcp-tw-lvr
+```
+
+### 搭配 Claude Desktop
+
+加入 `claude_desktop_config.json`：
+
+```json
+{
+  "mcpServers": {
+    "mcp-tw-lvr": {
+      "command": "uvx",
+      "args": ["mcp-tw-lvr"]
+    }
+  }
+}
+```
+
+不需要設定任何環境變數。
+
+## 工具（1）
+
 
 | 工具 | 說明 |
 |------|------|
@@ -24,10 +71,10 @@
 
 | 值 | 說明 |
 |----|------|
-| `biz` | 買賣 |
-| `rent` | 租賃 |
-| `presale` | 預售屋 |
-| `saleremark` | 預售屋建案 |
+| `biz` | 買賣（sales transactions） |
+| `rent` | 租賃（rental transactions） |
+| `presale` | 預售屋（pre-sale housing） |
+| `saleremark` | 預售屋建案（pre-sale project listings） |
 
 **年份預設：** 若未指定 `start_year` / `end_year`，會在呼叫時動態計算為
 「去年初到今年底」（民國年 = 西元 − 1911），不會因為時間流逝而過期。
@@ -42,7 +89,7 @@
 
 ### 查詢高雄市買賣行情
 
-> **你：** 查一下高雄市鹽埕區 113 年的房屋買賣實價登錄
+> **你：** 我想知道高雄市鹽埕區今年的房屋售價
 
 **AI 呼叫：**
 
@@ -51,14 +98,14 @@ query_real_price_tool(
   city = "高雄市",
   town = "鹽埕區",
   query_type = "biz",
-  start_year = 113,
+  start_year = 115,
   start_month = 1,
-  end_year = 113,
+  end_year = 115,
   end_month = 12,
 )
 ```
 
-**結果：** 回傳成交紀錄列表，每筆包含地址（`a`）、總價（`tp`）、單價（`p`）等欄位。
+**結果：** 以下是 高雄市鹽埕區 115 年（1–3 月）買賣實價登錄統計，共 21 筆，其中 10 筆為特殊關係交易（親友、含租約等），以下以 一般正常交易 11 筆為主分析： ...
 
 ---
 
@@ -79,6 +126,8 @@ query_real_price_tool(
   end_month = 12,
 )
 ```
+
+**結果：** 以下是 台北市信義區 115 年（1–2 月）整戶住宅租賃行情，有效筆數 80 筆： ...
 
 ---
 
