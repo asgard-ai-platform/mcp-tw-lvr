@@ -1,20 +1,65 @@
-# mcp-tw-lvr
+# MCP Taiwan LVR
 
 [![PyPI version](https://img.shields.io/pypi/v/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
-[![Python](https://img.shields.io/pypi/pyversions/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
-[![PyPI downloads](https://img.shields.io/pypi/dm/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
+[![Python versions](https://img.shields.io/pypi/pyversions/mcp-tw-lvr)](https://pypi.org/project/mcp-tw-lvr/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
-[![CI](https://img.shields.io/github/actions/workflow/status/asgard-ai-platform/mcp-tw-lvr/publish.yml?label=publish)](https://github.com/asgard-ai-platform/mcp-tw-lvr/actions/workflows/publish.yml)
 [![GitHub stars](https://img.shields.io/github/stars/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/stargazers)
 [![GitHub issues](https://img.shields.io/github/issues/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/asgard-ai-platform/mcp-tw-lvr)](https://github.com/asgard-ai-platform/mcp-tw-lvr/commits/main)
+[![MCP](https://img.shields.io/badge/MCP-compatible-blue)](https://modelcontextprotocol.io/)
+
+[繁體中文](README.zh-TW.md)
 
 MCP server for querying Taiwan's 實價登錄 (real estate transaction registry) via web scraping of [lvr.land.moi.gov.tw](https://lvr.land.moi.gov.tw). Built on [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) over stdio JSON-RPC 2.0.
 
 > **Note:** This tool automates the government's official web portal using Playwright. Each query takes ~15–20 seconds and loads the live site — use sparingly.
 
-## Available Tools
+## What This Does
+
+- Queries Taiwan's 實價登錄 (real estate transaction registry) by city, district, road, building, date range and transaction type
+- Drives the official portal with Playwright, so no API key is required
+
+## Quick Start
+
+### Install
+
+```bash
+pip install mcp-tw-lvr
+```
+
+Playwright drives a real browser, so install Chromium once:
+
+```bash
+playwright install chromium
+```
+
+More install options (uv tool, pipx, from source) are listed under [Installation](#installation).
+
+### Use with Claude Code
+
+```bash
+claude mcp add --transport stdio mcp-tw-lvr -- uvx mcp-tw-lvr
+```
+
+### Use with Claude Desktop
+
+Add to your `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "mcp-tw-lvr": {
+      "command": "uvx",
+      "args": ["mcp-tw-lvr"]
+    }
+  }
+}
+```
+
+No environment variables are needed.
+
+## Tools (1)
+
 
 | Tool | Description |
 |------|-------------|
@@ -122,7 +167,7 @@ uv run mcp-tw-lvr
 uv run mcp dev src/lvr/server.py
 ```
 
-### Claude Code / MCP client integration
+### MCP client configuration
 
 After installing from PyPI, add to your MCP client config (e.g. `~/.claude.json`
 or a project-local `.mcp.json`):
